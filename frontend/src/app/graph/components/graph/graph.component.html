@@ -1,0 +1,66 @@
+<div class="container">
+  <aside class="controls">
+    <h2>Предфрактальная Ad-Hoc сеть</h2>
+
+    <div class="params">
+      <div class="param-group">
+        <label>Затравка K (полносвязный граф):</label>
+        <select [(ngModel)]="seedN">
+          <option [ngValue]="2">K2</option>
+          <option [ngValue]="3">K3</option>
+          <option [ngValue]="4">K4 (четырёхугольник)</option>
+          <option [ngValue]="5">K5</option>
+          <option [ngValue]="6">K6</option>
+        </select>
+      </div>
+
+      <div class="param-group">
+        <label>Количество узлов:</label>
+        <input type="number" [(ngModel)]="nodeCount" />
+      </div>
+
+      <div class="presets">
+        <label>Быстрый выбор:</label>
+        <div class="preset-buttons">
+          <button
+            *ngFor="let count of getPresetNodeCounts()"
+            (click)="nodeCount = count"
+            [class.active]="nodeCount === count"
+          >
+            {{ count }}
+          </button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button (click)="generate()" class="primary">
+          1. Случайное расположение
+        </button>
+        <button (click)="buildNetwork()" [disabled]="!currentGraph">
+          2. Объединить в сеть
+        </button>
+        <button (click)="normalize()" [disabled]="!currentGraph">
+          3. Нормированный вид
+        </button>
+      </div>
+    </div>
+
+    <div class="stats" *ngIf="currentGraph">
+      <p><b>Узлов:</b> {{ currentGraph.nodes.length }}</p>
+      <p><b>Рёбер:</b> {{ currentGraph.edges.length }}</p>
+      <p><b>Базовый порядок:</b> {{ currentGraph.order }}</p>
+      <p><b>Затравка:</b> K{{ currentGraph.seed_n }}</p>
+    </div>
+
+    <div class="node-info" *ngIf="selectedNode">
+      <h3>Узел #{{ selectedNode.id }}</h3>
+
+      <div class="info-row">
+        <span class="info-label">Адрес:</span>
+        <code class="addr">{{ selectedNode.addr }}</code>
+      </div>
+    </div>
+  </aside>
+
+  <div class="graph-container" #graphContainer></div>
+</div>

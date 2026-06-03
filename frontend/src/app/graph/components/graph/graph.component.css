@@ -1,0 +1,148 @@
+.container {
+  display: flex;
+  height: 100vh;
+  font-family: sans-serif;
+}
+
+.controls {
+  width: 320px;
+  padding: 20px;
+  background: #f0f0f0;
+  overflow-y: auto;
+}
+
+.graph-container {
+  flex: 1;
+  background: #fff;
+}
+
+.params {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+button {
+  padding: 10px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stats,
+.node-info {
+  background: #fff;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+h3 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #4caf50;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed #e0e0e0;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  color: #555;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+code {
+  background: #f5f5f5;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: "Courier New", monospace;
+  color: #9c27b0;
+}
+
+code.addr {
+  color: #2196f3;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.hierarchy {
+  margin-top: 10px;
+}
+
+.hierarchy .info-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.path {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  background: #f1f3f4;
+  border-radius: 6px;
+  font-family: "Courier New", monospace;
+  flex-wrap: wrap;
+}
+
+.path-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.path-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  background: #4caf50;
+  color: white;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.path-sep {
+  color: #999;
+  font-size: 0.9rem;
+}
+
+.preset-buttons {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.preset-buttons button {
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.preset-buttons button.active {
+  background: #4caf50;
+  color: white;
+  border-color: #4caf50;
+}
