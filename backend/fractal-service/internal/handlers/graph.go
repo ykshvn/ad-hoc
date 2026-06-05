@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -41,10 +40,6 @@ func GetNormalizedGraph(w http.ResponseWriter, r *http.Request) {
 	}
 
 	g := fractal.ComputeLayout(nodeCount)
-
-	for i := range g.Nodes {
-		fmt.Println(g.Nodes[i])
-	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(g)
