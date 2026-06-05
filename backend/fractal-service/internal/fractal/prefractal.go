@@ -5,22 +5,22 @@ import (
 	"math/rand"
 )
 
-// Четыре символа — индексы [0,1,2,3]
 var chars = []byte{'a', 'b', 'c', 'd'}
+
+const SEEDN = 4
 
 type Node struct {
 	ID    int     `json:"id"`
-	Addr  string  `json:"addr"`  // Буквенный адрес: "a", "ab", "abc"
-	Index []int   `json:"index"` // Числовой индекс: [0], [0,1], [0,1,2]
+	Addr  string  `json:"addr"`
+	Index []int   `json:"index"`
 	X     float64 `json:"x"`
 	Y     float64 `json:"y"`
 }
 
 type Edge struct {
-	Source int  `json:"source"`
-	Target int  `json:"target"`
-	Rank   int  `json:"rank"`
-	IsOld  bool `json:"is_old"`
+	Source int `json:"source"`
+	Target int `json:"target"`
+	Rank   int `json:"rank"`
 }
 
 type Graph struct {
@@ -30,73 +30,36 @@ type Graph struct {
 	SeedN int    `json:"seed_n"`
 }
 
-// indexToAddr преобразует числовой индекс в буквенный адрес
+// TODO: add '0' to not full segments
 func indexToAddr(index []int) string {
 	addr := make([]byte, len(index))
 	for i, v := range index {
 		if v >= 0 && v < len(chars) {
 			addr[i] = chars[v]
 		} else {
-			addr[i] = '?'
+			addr[i] = '0'
 		}
 	}
 	return string(addr)
 }
 
-func GenerateFromNodeCount(nodeCount, seedN int) *Graph {
-	if nodeCount < 1 {
-		nodeCount = 1
-	}
-	if seedN < 2 {
-		seedN = 2
-	}
-
-	order := 1
-	total := seedN
-	for total < nodeCount {
-		order++
-		total *= seedN
-	}
-
-	full := Generate(seedN, order)
+func Generate(nodeCount int) *Graph {
+	order := int(math.Ceil((math.Sqrt(math.Sqrt(float64(nodeCount))))))
 
 	g := &Graph{
-		Nodes: full.Nodes[:nodeCount],
+		Nodes: make([]Node, nodeCount),
 		Edges: make([]Edge, 0),
 		Order: order,
-		SeedN: seedN,
+		SeedN: SEEDN,
 	}
 
-	for _, e := range full.Edges {
-		if e.Source < nodeCount && e.Target < nodeCount {
-			g.Edges = append(g.Edges, e)
-		}
-	}
-
-	return g
-}
-
-func Generate(seedN, order int) *Graph {
-	totalVertices := 1
-	for i := 0; i < order; i++ {
-		totalVertices *= seedN
-	}
-
-	g := &Graph{
-		Nodes: make([]Node, totalVertices),
-		Edges: make([]Edge, 0),
-		Order: order,
-		SeedN: seedN,
-	}
-
-	for id := 0; id < totalVertices; id++ {
+	for id := range nodeCount {
 		index := make([]int, order)
 		temp := id
 		for i := order - 1; i >= 0; i-- {
-			index[i] = temp % seedN
-			temp /= seedN
+			index[i] = temp % SEEDN
+			temp /= SEEDN
 		}
-		// НОВОЕ: заполняем буквенный адрес
 		g.Nodes[id] = Node{
 			ID:    id,
 			Index: index,
@@ -104,15 +67,14 @@ func Generate(seedN, order int) *Graph {
 		}
 	}
 
-	for i := 0; i < totalVertices; i++ {
-		for j := i + 1; j < totalVertices; j++ {
-			if isConnected(g.Nodes[i].Index, g.Nodes[j].Index) {
+	for i := range nodeCount {
+		for j := i + 1; j < nodeCount; j++ {
+			if isConnected(g.Nodes[i], g.Nodes[j]) {
 				rank := getEdgeRank(g.Nodes[i].Index, g.Nodes[j].Index)
 				g.Edges = append(g.Edges, Edge{
 					Source: i,
 					Target: j,
 					Rank:   rank,
-					IsOld:  rank < order,
 				})
 			}
 		}
@@ -121,11 +83,12 @@ func Generate(seedN, order int) *Graph {
 	return g
 }
 
-func isConnected(a, b []int) bool {
-	n := len(a)
+func isConnected(a, b Node) bool {
+	n := len(a.Index)
 	k := -1
-	for i := 0; i < n; i++ {
-		if a[i] != b[i] {
+
+	for i := range n {
+		if a.Index[i] != b.Index[i] {
 			k = i
 			break
 		}
@@ -134,7 +97,7 @@ func isConnected(a, b []int) bool {
 		return false
 	}
 	for i := k + 1; i < n; i++ {
-		if a[i] != b[k] || b[i] != a[k] {
+		if a.Index[i] != b.Index[k] || b.Index[i] != a.Index[k] {
 			return false
 		}
 	}
@@ -143,7 +106,7 @@ func isConnected(a, b []int) bool {
 
 func getEdgeRank(a, b []int) int {
 	L := len(a)
-	for i := 0; i < len(a); i++ {
+	for i := range a {
 		if a[i] != b[i] {
 			return L - i
 		}
@@ -151,59 +114,215 @@ func getEdgeRank(a, b []int) int {
 	return -1
 }
 
-func ComputeLayout(g *Graph, width, height float64) {
-	if len(g.Nodes) == 0 {
-		return
+func ComputeLayout(nodeCount int, width, height float64) *Graph {
+	order := int(math.Ceil((math.Sqrt(math.Sqrt(float64(nodeCount))))))
+	if nodeCount <= 4 {
+		order = 1
 	}
 
-	full := Generate(g.SeedN, g.Order)
-	computeRecursive(full.Nodes, g.SeedN, g.Order, 0, 0, width, height)
+	// nodesOnLine := int(math.Pow(2, float64(order)))
+	// _ = nodesOnLine
 
-	for i := 0; i < len(g.Nodes); i++ {
-		g.Nodes[i].X = full.Nodes[i].X
-		g.Nodes[i].Y = full.Nodes[i].Y
-	}
-}
-
-func computeRecursive(nodes []Node, seedN, order int, offsetX, offsetY, sizeX, sizeY float64) {
-	if order < 1 || len(nodes) == 0 {
-		return
+	g := &Graph{
+		Nodes: make([]Node, nodeCount),
+		Edges: make([]Edge, 0),
+		Order: order,
+		SeedN: SEEDN,
 	}
 
-	nodesPerCopy := len(nodes) / seedN
+	// for id := range nodeCount {
+	// }
 
-	anchors := make([][2]float64, seedN)
-	centerX := offsetX + sizeX/2
-	centerY := offsetY + sizeY/2
-	radius := math.Min(sizeX, sizeY) / 2 * 0.8
+	segments := map[byte]int{
+		'a': 1,
+		'b': 1,
+		'c': 1,
+		'd': 1,
+	}
+	amountOfNodesInSegment := int(math.Pow(4, float64(order)) / 4)
 
-	for i := 0; i < seedN; i++ {
-		angle := 2*math.Pi*float64(i)/float64(seedN) + 5*math.Pi/4
-		anchors[i] = [2]float64{
-			centerX + radius*math.Cos(angle),
-			centerY + radius*math.Sin(angle),
+	tmpNodes := nodeCount - 4
+	for c := range chars {
+		for range tmpNodes {
+			if segments[chars[c]] >= amountOfNodesInSegment {
+				break
+			}
+			segments[chars[c]]++
+			tmpNodes--
 		}
 	}
 
-	if order == 1 {
-		for i := 0; i < len(nodes); i++ {
-			nodes[i].X = anchors[i][0]
-			nodes[i].Y = anchors[i][1]
+	id := 1
+	for k, v := range segments {
+		for i := range v {
+			index := make([]int, order)
+			tmp := i
+			for i := order - 1; i > 0; i-- {
+				index[i] = tmp % SEEDN
+				tmp /= SEEDN
+			}
+			index[tmp] = int(k - 'a')
+
+			// posX, posY := getNodesCoords()
+
+			g.Nodes[id-1] = Node{
+				ID:    id,
+				Index: index,
+				Addr:  indexToAddr(index),
+			}
+			id++
 		}
-		return
 	}
 
-	subSize := math.Min(sizeX, sizeY) * 0.5
-	for i := 0; i < seedN; i++ {
-		startIdx := i * nodesPerCopy
-		endIdx := (i + 1) * nodesPerCopy
-		computeRecursive(
-			nodes[startIdx:endIdx], seedN, order-1,
-			anchors[i][0]-subSize/2, anchors[i][1]-subSize/2,
-			subSize, subSize,
-		)
+	for i := range g.Nodes {
+		g.Nodes[i].X = rand.Float64() * width
+		g.Nodes[i].Y = rand.Float64() * height
 	}
+
+	// offsetX := float64(0)
+	// offsetY := float64(0)
+
+	// for segment := range 4 {
+	// 	_ = segment
+	//
+	// 	for i := 0; i < amountOfNodesInSegment && ; i++ {
+	// 		_ = i
+	// 	}
+	// 	// posX
+	// 	// posY
+	// }
+
+	// halfX := width / 2.0
+	// halfY := height / 2.0
+	// switch id {
+	// case 0:
+	// 	halfX = 0
+	// 	halfY = 0
+	// case 1:
+	// 	halfY = 0
+	// case 2:
+	// 	halfX = 0
+	// }
+
+	// edges := []Edge{
+	// 	{Source: 1, Target: 2, Rank: getEdgeRank(g.Nodes[0].Index, g.Nodes[1].Index)},
+	// 	{Source: 2, Target: 3, Rank: getEdgeRank(g.Nodes[1].Index, g.Nodes[2].Index)},
+	// 	{Source: 3, Target: 4, Rank: getEdgeRank(g.Nodes[2].Index, g.Nodes[3].Index)},
+	// 	{Source: 4, Target: 1, Rank: getEdgeRank(g.Nodes[3].Index, g.Nodes[0].Index)},
+	// 	{Source: 1, Target: 3, Rank: getEdgeRank(g.Nodes[0].Index, g.Nodes[2].Index)},
+	// 	{Source: 2, Target: 4, Rank: getEdgeRank(g.Nodes[1].Index, g.Nodes[3].Index)},
+	// }
+	// g.Edges = append(g.Edges, edges...)
+
+	// nextID := 5
+	// halfX := width / 2.0
+	// halfY := height / 2.0
+	// for i := range 4 {
+	// 	u := g.Nodes[i]
+	// 	v := g.Nodes[(i+1)%4]
+	//
+	// 	path := subdivideEdge(u, v, order, &nextID, halfX, halfY, order)
+	// 	g.Nodes = append(g.Nodes, path...)
+	// }
+
+	return g
 }
+
+func getNodesCoords() (float64, float64) {
+	return 0, 0
+}
+
+// func subdivideEdge(p1, p2 Node, depth int, currentID *int, offsetX, offsetY float64, order int) {
+// func subdivideEdge(nodes []Node, order int) {
+// 	if order < 0 || len(nodes) == 0 {
+// 		return
+// 	}
+//
+// for i := range len(nodes) {
+// }
+// if depth == 0 {
+// 	return []Node{p1}
+// }
+//
+// midID := *currentID
+// *currentID++
+//
+// index := make([]int, order)
+// temp := midID
+// for i := order - 1; i >= 0; i-- {
+// 	index[i] = temp % SEEDN
+// 	temp /= SEEDN
+// }
+// mid := Node{
+// 	ID:    midID,
+// 	X:     offsetX,
+// 	Y:     offsetY,
+// 	Index: index,
+// 	Addr:  indexToAddr(index),
+// }
+//
+// leftPath := subdivideEdge(p1, mid, depth-1, currentID, offsetX/2, offsetY/2, order)
+// rightPath := subdivideEdge(mid, p2, depth-1, currentID, offsetX/2, offsetY/2, order)
+//
+// return append(leftPath, rightPath...)
+// }
+
+// func computeRecursive(nodes []Node, seedN, order int, offsetX, offsetY, sizeX, sizeY float64) {
+// 	if order < 1 || len(nodes) == 0 {
+// 		return
+// 	}
+//
+// 	if order == 1 {
+// 		halfX := sizeX / 2.0
+// 		halfY := sizeY / 2.0
+//
+// 		positions := [4][2]float64{
+// 			{offsetX + halfX/2, offsetY + halfY/2},
+// 			{offsetX + halfX*1.5, offsetY + halfY/2},
+// 			{offsetX + halfX/2, offsetY + halfY*1.5},
+// 			{offsetX + halfX*1.5, offsetY + halfY*1.5},
+// 		}
+//
+// 		for i := range nodes {
+// 			if i < len(positions) {
+// 				nodes[i].X = positions[i][0]
+// 				nodes[i].Y = positions[i][1]
+// 			}
+// 		}
+// 		return
+// 	}
+//
+// 	halfX := sizeX / 2.0
+// 	halfY := sizeY / 2.0
+//
+// 	quadrants := [4][2]float64{
+// 		{offsetX, offsetY},
+// 		{offsetX + halfX, offsetY},
+// 		{offsetX, offsetY + halfY},
+// 		{offsetX + halfX, offsetY + halfY},
+// 	}
+//
+// 	subtreeCapacity := 1
+// 	for i := 1; i < order; i++ {
+// 		subtreeCapacity *= seedN
+// 	}
+//
+// 	for i := range seedN {
+// 		startIdx := i * subtreeCapacity
+//
+// 		if startIdx >= len(nodes) {
+// 			break
+// 		}
+//
+// 		endIdx := min(startIdx+subtreeCapacity, len(nodes))
+//
+// 		computeRecursive(
+// 			nodes[startIdx:endIdx], seedN, order-1,
+// 			quadrants[i][0], quadrants[i][1],
+// 			halfX, halfY,
+// 		)
+// 	}
+// }
 
 func GenerateRandomLayout(g *Graph, width, height float64) {
 	for i := range g.Nodes {

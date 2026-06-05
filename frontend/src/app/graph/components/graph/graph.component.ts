@@ -24,13 +24,12 @@ export class GraphComponent implements AfterViewInit, OnDestroy {
   selectedNode: GraphNode | null = null;
   showEdges = false;
 
-  // Массив символов для визуализации иерархического индекса
   readonly chars = ['a', 'b', 'c', 'd', 'e', 'f'];
 
   private cy: any = null;
 
   getPresetNodeCounts(): number[] {
-    return [10, 25, 64, 100, 256, 500, 1024];
+    return [15, 16, 17, 64, 256];
   }
 
   constructor(private graphService: GraphService) {}

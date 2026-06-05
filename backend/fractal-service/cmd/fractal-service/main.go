@@ -27,7 +27,5 @@ func realMain(log *zap.Logger) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	// app := app.NewApp(l)
-
 	return app.Run(ctx, log)
 }

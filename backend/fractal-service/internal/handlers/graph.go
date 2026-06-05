@@ -11,7 +11,6 @@ import (
 
 type GenerateRequest struct {
 	NodeCount int `json:"node_count"`
-	SeedN     int `json:"seed_n"`
 }
 
 func GenerateGraph(w http.ResponseWriter, r *http.Request) {
@@ -22,9 +21,12 @@ func GenerateGraph(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
-	fmt.Println(req)
+	if req.NodeCount < 1 {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"error":"bad amount of nodes"}`))
+	}
 
-	g := fractal.GenerateFromNodeCount(req.NodeCount, req.SeedN)
+	g := fractal.Generate(req.NodeCount)
 	fractal.GenerateRandomLayout(g, 1000, 800)
 
 	w.Header().Set("Content-Type", "application/json")
@@ -33,13 +35,20 @@ func GenerateGraph(w http.ResponseWriter, r *http.Request) {
 
 func GetNormalizedGraph(w http.ResponseWriter, r *http.Request) {
 	nodeCount, _ := strconv.Atoi(r.URL.Query().Get("node_count"))
-	seedN, _ := strconv.Atoi(r.URL.Query().Get("seed_n"))
-	if seedN < 2 {
-		seedN = 4
+	if nodeCount < 1 {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"error":"bad amount of nodes"}`))
 	}
 
-	g := fractal.GenerateFromNodeCount(nodeCount, seedN)
-	fractal.ComputeLayout(g, 1000, 800)
+	// g := fractal.Generate(nodeCount)
+	// for i := range g.Nodes {
+	// 	fmt.Printf("%v - %v\n", g.Nodes[i].Index, g.Nodes[i].Addr)
+	// }
+
+	g := fractal.ComputeLayout(nodeCount, 1000, 800)
+	for i := range g.Nodes {
+		fmt.Println(g.Nodes[i])
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(g)
