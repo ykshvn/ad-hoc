@@ -40,12 +40,8 @@ func GetNormalizedGraph(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"error":"bad amount of nodes"}`))
 	}
 
-	// g := fractal.Generate(nodeCount)
-	// for i := range g.Nodes {
-	// 	fmt.Printf("%v - %v\n", g.Nodes[i].Index, g.Nodes[i].Addr)
-	// }
+	g := fractal.ComputeLayout(nodeCount)
 
-	g := fractal.ComputeLayout(nodeCount, 1000, 800)
 	for i := range g.Nodes {
 		fmt.Println(g.Nodes[i])
 	}
