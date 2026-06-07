@@ -1,7 +1,7 @@
 package fractal
 
 import (
-	"math"
+	// "math"
 	"math/rand"
 )
 
@@ -98,12 +98,24 @@ func ComputeLayout(nodeCount int) *Graph {
 		segmentSizes[segment] = 1
 	}
 
-	segmentCapacity := int(math.Pow(SEEDN, float64(order-1)))
+	segmentCapacity := intPow(SEEDN, order-1)
 	remaining := nodeCount - SEEDN
-	for segment := 0; segment < SEEDN && remaining > 0; segment++ {
-		added := min(remaining, segmentCapacity-segmentSizes[segment])
-		segmentSizes[segment] += added
-		remaining -= added
+	for remaining > 0 {
+		progress := false
+		for segment := 0; segment < SEEDN && remaining > 0; segment++ {
+			chunkStart := (segmentSizes[segment] / SEEDN) * SEEDN
+			chunkEnd := min(chunkStart+SEEDN, segmentCapacity)
+			toAdd := min(chunkEnd-segmentSizes[segment], remaining)
+			if toAdd == 0 {
+				continue
+			}
+			segmentSizes[segment] += toAdd
+			remaining -= toAdd
+			progress = true
+		}
+		if !progress {
+			break
+		}
 	}
 
 	id := 1

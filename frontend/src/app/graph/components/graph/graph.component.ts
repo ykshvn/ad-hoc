@@ -29,7 +29,7 @@ export class GraphComponent implements AfterViewInit, OnDestroy {
   private cy: any = null;
 
   getPresetNodeCounts(): number[] {
-    return [15, 16, 17, 64, 256];
+    return [15, 16, 17, 64];
   }
 
   constructor(private graphService: GraphService) {}
